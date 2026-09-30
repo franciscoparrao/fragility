@@ -1,0 +1,22 @@
+==========================================================================
+Efecto de la correlación espacial intra-evento (Jayaram-Baker) en la cola
+A: analítica fragility (intra indep) | B: MC indep (control) | C: MC corr JB
+==========================================================================
+
+### Cartera COMPACTA: extensión ~6 km  (rango JB PGA = 8.5 km), N=100
+AAL analítica 3,001.8
+     T  OEP analítica     MC indep   MC corr JB   corr/analít
+    50         39,120       36,689       29,593          0.76
+   100         76,825       75,607       70,924          0.92
+   200        134,633      127,759      136,503          1.01
+   500        234,616      228,904      270,609          1.15
+  1000        324,124      324,262      421,875          1.30
+
+### Cartera DISPERSA: extensión ~80 km  (rango JB PGA = 8.5 km), N=100
+AAL analítica 4,015.3
+     T  OEP analítica     MC indep   MC corr JB   corr/analít
+    50         56,688       53,479       53,192          0.94
+   100        102,361      102,509      102,574          1.00
+   200        167,930      165,232      167,154          1.00
+   500        277,046      275,832      275,882          1.00
+  1000        373,585      376,548      377,923          1.01

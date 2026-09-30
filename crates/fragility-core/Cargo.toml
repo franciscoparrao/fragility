@@ -1,0 +1,11 @@
+[package]
+name = "fragility-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Seismic risk and loss estimation — reuses the asperity (hazard) and tremor (ground motion) engines"
+
+[dependencies]
+# Reuso real de la cadena sismica: asperity (peligro) + tremor (movimiento).
+asperity-core = { path = "../../../asperity/crates/asperity-core" }
+tremor-core   = { path = "../../../tremor/crates/tremor-core" }

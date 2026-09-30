@@ -1,0 +1,23 @@
+==============================================================================
+Paridad de correlación espacial intra-evento (Jayaram-Baker)
+Rust fragility::corr (Correlated)  vs  Python/scipy Monte Carlo de referencia
+Métrica: razón cola corr/indep en cada lado (cancela modelo/discretización)
+==============================================================================
+
+### COMPACTA  span~6 km  N=100  (rango JB = 8.5 km)
+     T Rust corr/ind  Py corr/ind   Rust/Py
+    50         0.800        0.807     0.992
+   100         0.956        0.938     1.019
+   200         1.084        1.068     1.015
+   500         1.208        1.182     1.022
+  1000         1.292        1.301     0.993
+  |Rust/Py − 1| máx = 0.022
+
+### DISPERSA  span~80 km  N=100  (rango JB = 8.5 km)
+     T Rust corr/ind  Py corr/ind   Rust/Py
+    50         0.997        0.995     1.003
+   100         1.000        1.001     0.999
+   200         1.005        1.012     0.993
+   500         1.014        1.000     1.014
+  1000         1.004        1.004     1.000
+  |Rust/Py − 1| máx = 0.014

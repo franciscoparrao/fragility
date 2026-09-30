@@ -1,0 +1,61 @@
+{
+  "scenario": [
+    {
+      "asset": [
+        -71.6,
+        -33.0
+      ],
+      "rjb_km": 5.56,
+      "pga_g_oq": 0.372555,
+      "pga_g_fragility": 0.372555,
+      "loss_oq": 31955.39,
+      "loss_fragility": 31955.39,
+      "ratio": 1.0
+    },
+    {
+      "asset": [
+        -71.7,
+        -33.1
+      ],
+      "rjb_km": 10.85,
+      "pga_g_oq": 0.260716,
+      "pga_g_fragility": 0.260716,
+      "loss_oq": 45773.25,
+      "loss_fragility": 45773.24,
+      "ratio": 1.0
+    },
+    {
+      "asset": [
+        -70.65,
+        -33.45
+      ],
+      "rjb_km": 98.91,
+      "pga_g_oq": 0.032453,
+      "pga_g_fragility": 0.032453,
+      "loss_oq": 355.16,
+      "loss_fragility": 355.16,
+      "ratio": 1.00001
+    }
+  ],
+  "scenario_total_unspecified": 73458.45706764552,
+  "aal_per_value_oq_classical_damage": 0.008174137876176825,
+  "aal_per_value_fragility": 0.007870786863718933,
+  "fixed_levels": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "fixed_rates": [
+    0.135,
+    0.0563,
+    0.0169,
+    0.00713,
+    0.00194,
+    0.000634,
+    0.000252
+  ]
+}
