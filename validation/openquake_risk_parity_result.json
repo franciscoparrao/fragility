@@ -39,7 +39,7 @@
   ],
   "scenario_total_unspecified": 73458.45706764552,
   "aal_per_value_oq_classical_damage": 0.008174137876176825,
-  "aal_per_value_fragility": 0.007870786863718933,
+  "aal_per_value_fragility": 0.0080715983357999,
   "fixed_levels": [
     0.05,
     0.1,

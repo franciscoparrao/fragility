@@ -96,12 +96,13 @@ Misma curva de 7 niveles en ambos lados; OQ vía
 | | AAL / valor expuesto |
 |---|---|
 | OpenQuake classical_damage | 8.1741e-3 |
-| fragility `aal_from_curve` | 7.8708e-3 |
-| **ratio** | **0.9629** |
+| fragility `aal_from_curve` | 8.0716e-3 |
+| **ratio** | **0.9875** |
 
-Diferencia ~3.7%, íntegramente de **discretización**: fragility integra por
-punto medio en los bines de la curva dada; OQ re-muestrea la curva de peligro
-a su propia grilla interna. No es una brecha de modelo (un error de modelo
+Diferencia ~1.3%, de **discretización**: fragility integra por punto medio en
+los bines de la curva dada; OQ re-muestrea la curva de peligro a su propia
+grilla interna. (Hasta el 2026-11-20 el ratio era 0.9629: `aal_from_curve`
+descartaba la tasa sobre el último nivel, 1.0 g aquí; ver F3.) No es una brecha de modelo (un error de modelo
 rompería la banda ±10% del test por mucho).
 
 ### C. Calibración de fragilidad por tipología (2026-07-18)
@@ -247,13 +248,14 @@ fragility/OQ):
 
 | tipología | clase GEM | ratio |
 |---|---|---|
-| rc | CR_LWAL-DUM_H2 | 1.0009 |
-| masonry | MCF_LWAL-DUL_H1 | 1.0007 |
-| timber | W_LFM-DUL_H1 | 1.0008 |
-| light | W-WWD_LWAL-DNO_H1 | 1.0003 |
-| adobe | MUR-ADO_LWAL-DNO_H1 | 1.0013 |
+| rc | CR_LWAL-DUM_H2 | 1.0040 |
+| masonry | MCF_LWAL-DUL_H1 | 1.0009 |
+| timber | W_LFM-DUL_H1 | 1.0017 |
+| light | W-WWD_LWAL-DNO_H1 | 1.0043 |
+| adobe | MUR-ADO_LWAL-DNO_H1 | 1.0063 |
 
-Máx `|ratio − 1|` = 0.0013. (Sutileza de método detectada al construirlo: la
+Máx `|ratio − 1|` = 0.0063, con la grilla de peligro del reporte
+(`report::default_levels()`, log 0.01–10 g). (Sutileza de método detectada al construirlo: la
 grilla de razones de pérdida de `scientific.classical` DEBE ser log-concentrada
 cerca de 0; una grilla lineal 0..1 sub-resuelve las clases resistentes —rc,
 timber acumulan casi todo su AAL en LR<0.02 sobre el eje PGA— y `average_loss`
@@ -271,13 +273,15 @@ peligro SA(0.3s) correcto (asperity lo produce) vs PGA:
 
 | tipología | IMT nativo | aal_sa03/aal_pga |
 |---|---|---|
-| rc | SA(0.3s) | 2.54 |
-| masonry | PGA | 2.97 *(PGA correcto — no es sesgo)* |
-| timber | SA(0.3s) | 2.95 |
-| light | SA(0.3s) | 2.41 |
-| adobe | SA(0.3s) | 2.33 |
+| rc | SA(0.3s) | 3.08 |
+| masonry | PGA | 3.33 *(PGA correcto — no es sesgo)* |
+| timber | SA(0.3s) | 3.46 |
+| light | SA(0.3s) | 2.59 |
+| adobe | SA(0.3s) | 2.48 |
 
-Es decir, el motor subestimaba el AAL de las clases SA(0.3s) por **~2.3–2.5×** —
+Es decir, el motor subestimaba el AAL de las clases SA(0.3s) por **2.5–3.5×**
+(con la grilla vieja truncada en 2.0 g la tabla daba 2.33–2.95, y el texto
+decía "~2.3–2.5×", que dejaba fuera a madera, 2.95) —
 una causa concreta (y no reconocida en la sesión 6) del caveat "el nivel
 absoluto probablemente subestima".
 
@@ -286,11 +290,48 @@ absoluto probablemente subestima".
 de cada activo en el IM de su tipología (agrupando por IM — a lo más 2 curvas de
 peligro), y el escenario usa `shakemap::im_median_field` por grupo. Para PGA el
 resultado es idéntico a antes (mismo `predict_geo`); las 5 clases SA(0.3s) ahora
-usan su curva correcta (AAL ~2.3–2.5× mayor). `FragilityModel::demo()` sigue en
+usan su curva correcta (AAL 2.5–3.5× mayor). `FragilityModel::demo()` sigue en
 PGA → las secciones A/B/D/E (todas sobre `demo()`) quedan bit-idénticas. El
 dumper `gem_risk_side.rs` emite ambas columnas (aal_pga y aal_sa03) para dejar
 el sesgo medido en el registro; el motor usa la que corresponde. Resultado
 completo en `openquake_gem_risk_parity_result.txt` / `.json`.
+
+**F3 — bug de cola de `aal_from_curve` (hallazgo 2026-11-20 → RESUELTO)**.
+Un review simulado de la charla del XVII Congreso Geológico Chileno detectó que
+la integral del AAL descartaba la tasa sobre el último nivel de la grilla:
+sumaba `ELR(im_mid)·(λ_i − λ_{i+1})` entre niveles y `λ(último)` nunca recibía
+pérdida. Con la grilla del reporte (lineal 0.05–1.5 g) la cola pesa en
+SA(0.3s): en Valparaíso λ(1.5 g) ≈ 1.2e-3/año (T ≈ 830 años).
+
+**Por qué F1 no lo atrapó**: `scientific.classical` de OQ interpola las PoE
+sobre las IML de la vulnerabilidad con `numpy.interp`, que deja la PoE
+constante sobre el último nivel de peligro, así que OQ también trunca. Ambos
+lados truncaban igual en 2.0 g y la paridad era real pero ciega a la cola.
+
+**Fix**: (1) `aal_from_curve` suma el término de cola `λ(último)·ELR(último)`
+(cota inferior); (2) la grilla por defecto pasa a log 0.01–10 g, 61 niveles,
+donde la cola es despreciable; (3) F1 se regeneró con esa grilla en ambos lados
+(tabla de arriba). Tests nuevos: `loss::tests::tail_above_last_level_is_counted`
+y `truncated_grid_with_tail_is_bounded_and_default_converges` (ambos fallan con
+el kernel viejo; verificado).
+
+**Convergencia** (piloto Valparaíso por zona, 932 activos;
+`examples/aal_convergence.rs`, grilla maestra log 0.005–20 g, 241 niveles):
+
+| integral | AAL (UF) | AAL/TV | adobe/rc por valor |
+|---|---|---|---|
+| kernel viejo, 0.05–1.5 g sin cola | 134 730 | 0.0782% | 9.62 |
+| 0.05–1.5 g + término de cola | 179 515 | 0.1042% | 8.73 |
+| log hasta 3 g + cola | 202 539 | 0.1176% | 7.33 |
+| log hasta 5 g + cola | 205 411 | 0.1193% | 7.04 |
+| log hasta 10 g + cola | 205 899 | 0.1195% | 6.99 |
+| log hasta 20 g + cola | 205 911 | 0.1195% | 6.99 |
+| **ELT (sin grilla de IM)** | **205 823** | **0.1195%** | — |
+
+El AAL converge desde ~8 g (cambio <0.01% de 8 a 20 g), el piso es irrelevante
+(0.005 vs 0.05 g: <0.02%) y la integral convergida coincide con el AAL de la
+ELT, que se calcula por otro camino sin grilla de IM (diferencia 0.04%). El
+kernel viejo subestimaba el AAL total en 35% (el convergido es +53% sobre él).
 
 ### G. Lo que queda fuera (pendiente)
 

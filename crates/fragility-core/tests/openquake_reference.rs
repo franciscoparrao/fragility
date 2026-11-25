@@ -91,7 +91,7 @@ const OQ_AAL_PER_VALUE: f64 = 0.008174137876176825;
 fn aal_from_curve_matches_classical_damage() {
     let aal = loss::aal_from_curve(&FragilityModel::demo(), &FIXED_LEVELS, &FIXED_RATES);
     let ratio = aal / OQ_AAL_PER_VALUE;
-    // Observado: 0.9629. Banda ±10%: cubre la diferencia de discretización
+    // Observado: 0.9875 (0.9629 antes del fix de cola del 2026-11-20). Banda ±10%: cubre la diferencia de discretización
     // sin dejar pasar un error de modelo (un factor 2 la rompería de sobra).
     assert!(
         (0.90..=1.10).contains(&ratio),
@@ -110,36 +110,43 @@ fn aal_from_curve_matches_classical_damage() {
 // IMT se cancela: ambos lados usan la misma clase sobre el mismo eje numérico).
 //
 // Curva de peligro PGA fija: zonación real de Chile en (-71.62, -33.03),
-// vs30=600, niveles 0.05..2.0 g por 0.05, dm=0.1 — dumpeada por
-// `examples/gem_risk_side.rs`. Si cambia esa curva o `gem_chile()`, regenerar.
-const GEM_RATES_PGA: [f64; 40] = [
-    7.7436272806e-02, 3.6027689465e-02, 2.1918921552e-02, 1.4930741947e-02, 1.0836231763e-02,
-    8.1957021839e-03, 6.3834027933e-03, 5.0836553082e-03, 4.1203419744e-03, 3.3878151204e-03,
-    2.8191337056e-03, 2.3700264723e-03, 2.0101885325e-03, 1.7182785405e-03, 1.4789055712e-03,
-    1.2807426129e-03, 1.1153061792e-03, 9.7614445992e-04, 8.5828402829e-04, 7.5784470278e-04,
-    6.7176641083e-04, 5.9761224198e-04, 5.3342431123e-04, 4.7761684861e-04, 4.2889593080e-04,
-    3.8619854447e-04, 3.4864585384e-04, 3.1550702554e-04, 2.8617098383e-04, 2.6012418077e-04,
-    2.3693297053e-04, 2.1622953710e-04, 1.9770058634e-04, 1.8107820415e-04, 1.6613242369e-04,
-    1.5266514972e-04, 1.4050516711e-04, 1.2950402052e-04, 1.1953259765e-04, 1.1047828399e-04,
+// vs30=600, niveles `report::default_levels()` (log 0.01..10 g, 61), dm=0.1 —
+// dumpeada por `examples/gem_risk_side.rs`. Si cambia esa curva, la grilla o
+// `gem_chile()`, regenerar. (Hasta 2026-11-20 la grilla era 0.05..2.0 g: ambos
+// lados truncaban la cola igual y la paridad escondía el bug de cola.)
+const GEM_RATES_PGA: [f64; 61] = [
+    3.3952695843e-01, 3.0972087854e-01, 2.8191557021e-01, 2.5604393956e-01, 2.3203702182e-01,
+    2.0982309667e-01, 1.8932712383e-01, 1.7047054311e-01, 1.5317144209e-01, 1.3734505392e-01,
+    1.2290451820e-01, 1.0976182015e-01, 9.7828818303e-02, 8.7018278873e-02, 7.7244847794e-02,
+    6.8425913312e-02, 6.0482329477e-02, 5.3338987091e-02, 4.6925233596e-02, 4.1175148790e-02,
+    3.6027689465e-02, 3.1426714507e-02, 2.7320905243e-02, 2.3663593080e-02, 2.0412507765e-02,
+    1.7529460912e-02, 1.4979980421e-02, 1.2732914650e-02, 1.0760024928e-02, 9.0355861118e-03,
+    7.5360132344e-03, 6.2395307076e-03, 5.1258955044e-03, 4.1761809959e-03, 3.3726234255e-03,
+    2.6985274270e-03, 2.1382226510e-03, 1.6770605314e-03, 1.3014376985e-03, 9.9883290466e-04,
+    7.5784470278e-04, 5.6821919010e-04, 4.2085993891e-04, 3.0781539567e-04, 2.2224216752e-04,
+    1.5834540157e-04, 1.1129965983e-04, 7.7155165006e-05, 5.2735011072e-05, 3.5528961659e-05,
+    2.3588930888e-05, 1.5430327267e-05, 9.9423218536e-06, 6.3089417461e-06, 3.9418196982e-06,
+    2.4245386122e-06, 1.4678407483e-06, 8.7453296970e-07, 5.1269027543e-07, 2.9570176675e-07,
+    1.6777020609e-07,
 ];
 /// AAL por unidad de valor de `scientific.classical` con la vulnerabilidad GEM
 /// de cada clase (rc, masonry, timber, light, adobe) sobre `GEM_RATES_PGA`.
 const OQ_GEM_AAL: [(Typology, f64); 5] = [
-    (Typology::Rc, 2.105766e-04),
-    (Typology::Masonry, 6.995149e-04),
-    (Typology::Timber, 4.126922e-04),
-    (Typology::Light, 1.899338e-03),
-    (Typology::Adobe, 2.321970e-03),
+    (Typology::Rc, 2.450932e-04),
+    (Typology::Masonry, 8.090467e-04),
+    (Typology::Timber, 5.027981e-04),
+    (Typology::Light, 1.992133e-03),
+    (Typology::Adobe, 2.406447e-03),
 ];
 
 #[test]
 fn gem_risk_matches_openquake_classical() {
-    let levels: Vec<f64> = (1..=40).map(|i| 0.05 * f64::from(i)).collect();
+    let levels = fragility_core::report::default_levels();
     let frags = FragilitySet::gem_chile();
     for (typ, oq_aal) in OQ_GEM_AAL {
         let aal = loss::aal_from_curve(frags.model(typ), &levels, &GEM_RATES_PGA);
         let ratio = aal / oq_aal;
-        // Observado 1.0003–1.0013: la reparametrización GEM es exacta y la
+        // Observado 1.0009–1.0063 (grilla 0.01..10 g; con 0.05..2.0 g era 1.0003–1.0013): la reparametrización GEM es exacta y la
         // integral coincide con classical_risk. Banda ±2% (un error de modelo
         // — p. ej. razones de daño mal despejadas — la rompería de sobra).
         assert!(

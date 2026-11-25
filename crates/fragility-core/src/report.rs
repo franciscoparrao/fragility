@@ -22,7 +22,8 @@ use tremor_core::Event;
 /// Configuración del reporte. `Default` da valores razonables para Chile.
 #[derive(Debug, Clone)]
 pub struct ReportConfig {
-    /// Niveles de IM (PGA g, crecientes) para las curvas de peligro del AAL.
+    /// Niveles de IM (g, crecientes; PGA o SA(0.3s) según la tipología) para
+    /// las curvas de peligro del AAL. Ver [`default_levels`].
     pub levels: Vec<f64>,
     /// Ancho de bin de magnitud para la G-R.
     pub dm: f64,
@@ -38,10 +39,25 @@ pub struct ReportConfig {
     pub elt_mode: EventLossMode,
 }
 
+/// Grilla de IM por defecto para el AAL: 61 niveles log-espaciados entre
+/// 0.01 y 10 g (20 por década), la misma para PGA y SA(0.3s).
+///
+/// Reemplaza (2026-11-20) a la grilla lineal 0.05–1.5 g, que truncaba la cola
+/// del peligro: en SA(0.3s) la tasa de excedencia en 1.5 g en Valparaíso es
+/// ~1.2e-3/año (T ≈ 830 años) y el AAL quedaba ~35% bajo. Convergencia
+/// medida en el piloto Valparaíso por zona (`examples/aal_convergence.rs`,
+/// grilla maestra 0.005–20 g): el AAL cambia <0.01% al subir el techo de
+/// 8 a 20 g y <0.01% al bajar el piso de 0.02 a 0.005 g; coincide con el AAL
+/// de la ELT (que no usa grilla de IM) dentro de 0.05%.
+pub fn default_levels() -> Vec<f64> {
+    let (lo, hi, n) = (0.01_f64, 10.0_f64, 61);
+    (0..n).map(|i| (lo.ln() + (hi / lo).ln() * f64::from(i) / f64::from(n - 1)).exp()).collect()
+}
+
 impl Default for ReportConfig {
     fn default() -> Self {
         Self {
-            levels: (1..=30).map(|i| 0.05 * f64::from(i)).collect(), // 0.05..1.5 g
+            levels: default_levels(),
             dm: 0.1,
             return_periods: vec![25.0, 50.0, 100.0, 250.0, 500.0, 1000.0],
             mc_years: 20_000,

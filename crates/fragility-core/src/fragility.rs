@@ -13,7 +13,7 @@ use tremor_core::gmpe::{Im, SaPeriod};
 /// último es clave: el modelo global de GEM calibra unas clases en PGA y otras
 /// en SA(0.3s) (según el período fundamental de la tipología), y el motor DEBE
 /// evaluar el peligro en ese IM para cada activo — evaluar todo en PGA
-/// subestima la demanda de las clases SA(0.3s) ~2.3–2.5× (ver benchmark GEM,
+/// subestima la demanda de las clases SA(0.3s) 2.5–3.5× (ver benchmark GEM,
 /// sección F de `validation/README.md`). Curvas calibradas:
 /// [`FragilitySet::gem_chile`]; [`FragilityModel::demo`] es ilustrativo.
 #[derive(Debug, Clone)]

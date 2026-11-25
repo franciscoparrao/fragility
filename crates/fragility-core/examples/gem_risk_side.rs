@@ -51,9 +51,13 @@ fn gem_class(t: Typology) -> (&'static str, &'static str) {
 }
 
 fn main() {
-    // Grilla de niveles de IM (g), fina para minimizar el error de
-    // discretización de la integral de AAL en ambos lados.
-    let levels: Vec<f64> = (1..=40).map(|i| 0.05 * f64::from(i)).collect(); // 0.05..2.0 g
+    // Grilla de niveles de IM (g): la del reporte (log 0.01..10 g). Debe llegar
+    // alto: `scientific.classical` de OQ deja la PoE constante sobre el último
+    // nivel (trunca la cola) mientras `aal_from_curve` la cuenta; con techo en
+    // 10 g la cola es despreciable y ambos lados miden la misma integral. (La
+    // grilla vieja 0.05..2.0 g truncaba igual en ambos lados y escondía el bug
+    // de cola corregido el 2026-11-20.)
+    let levels = fragility_core::report::default_levels();
 
     // Curvas de peligro de la zonación real de Chile en el sitio, en PGA y en
     // SA(0.3s) — mismas fuentes, distinto IMT.

@@ -93,10 +93,13 @@ Stub / v1:
   pendiente: el motor `event_based_risk` completo con CoV=0.
 - ~~Benchmark GEM de riesgo~~ **RESUELTO** (2026-07-29): la vulnerabilidad GEM
   publicada de cada clase → `scientific.classical` de OpenQuake vs
-  `aal_from_curve` sobre `gem_chile()`, **paridad 1.0003–1.0013** por tipología
-  (sección F de `validation/README.md`). Al construirlo se detectó y **corrigió**
+  `aal_from_curve` sobre `gem_chile()`, **paridad 1.0009–1.0063** por tipología
+  (sección F de `validation/README.md`). El 2026-11-20 se corrigió un bug de
+  cola en `aal_from_curve` (descartaba la tasa sobre el último nivel de la
+  grilla; AAL ~35% bajo en el piloto Valparaíso) y la grilla por defecto pasó
+  a log 0.01–10 g (sección F3). Al construirlo se detectó y **corrigió**
   un sesgo de IMT: 5 de 6 clases GEM están calibradas en SA(0.3s), no PGA — el
-  motor era todo-PGA y subestimaba su AAL ~2.3–2.5×. Ahora `FragilityModel`
+  motor era todo-PGA y subestimaba su AAL 2.5–3.5×. Ahora `FragilityModel`
   lleva su IM de demanda y `loss`/`ep`/`corr` evalúan el peligro de cada activo
   en el IM de su clase.
 
