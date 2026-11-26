@@ -333,12 +333,86 @@ El AAL converge desde ~8 g (cambio <0.01% de 8 a 20 g), el piso es irrelevante
 ELT, que se calcula por otro camino sin grilla de IM (diferencia 0.04%). El
 kernel viejo subestimaba el AAL total en 35% (el convergido es +53% sobre él).
 
+### H. Peligro SA(0.3s) de asperity vs OpenQuake hazardlib (2026-11-26)
+
+**Por qué**: tras F3 el AAL de las 5 clases GEM en SA(0.3s) depende de la cola
+alta de la curva SA(0.3s) de asperity, que nunca se había comparado contra
+OpenQuake (asperity validó solo PGA, en Santiago). El review de la charla del
+congreso lo marcó como hueco.
+
+**Diseño** (el de `asperity/validation/openquake_parity.py`, ampliado): mismas
+fuentes (`asperity/validation/data/ssm_chile.xml`), mismas GMPEs (BSSA14 /
+Montalva17 SInter / SSlab), `truncation_level=99` (asperity no trunca), por
+componente, en PGA y SA(0.3s), grilla log 0.01–10 g de 31 niveles, en dos
+sitios: Santiago (vs30 500, chequeo del harness) y Valparaíso (vs30 600, sitio
+de F y del piloto). Las GMPEs ya estaban validadas punto a punto en tremor
+(1e-8, SA(0.3s) incluido): lo que se mide acá es el pipeline de fuentes. La
+brecha se traduce a AAL integrando la fragilidad GEM de cada clase, en su IM
+nativo, con el mismo kernel que `aal_from_curve`. Lado Rust:
+`examples/hazard_sa_dump.rs` (verifica que la suma por componentes sea
+`chile_hazard_curve_batch`); salida en `hazard_sa_dump_rust.json`. Script:
+`openquake_sa03_hazard_parity.py` (~2.5 min, el intraslab domina).
+
+**Chequeo del harness**: Santiago PGA reproduce la paridad publicada de
+asperity (OQ/asperity total 1.03–1.20 entre 0.05 y 1 g; 475 años: 0.439 vs
+0.458 g, −4.3%; antes −4.5%).
+
+**Curva total, OQ/asperity**:
+
+| g | Valparaíso SA(0.3) | Valparaíso PGA | Santiago SA(0.3) | Santiago PGA |
+|---|---|---|---|---|
+| 0.05 | 0.97 | 0.96 | 1.12 | 1.17 |
+| 0.20 | 1.04 | 1.01 | 1.16 | 1.18 |
+| 0.50 | 1.07 | 0.99 | 1.07 | 1.10 |
+| 1.00 | 1.06 | 0.94 | 0.96 | 1.03 |
+| 1.58 | 1.04 | 0.89 | 0.90 | 0.94 |
+| 2.51 | 1.01 | 0.83 | 0.83 | 0.80 |
+| 3.98 | 0.97 | 0.76 | 0.72 | 0.54 |
+
+Nivel a 475 / 2475 años en SA(0.3s): Valparaíso 1.157 / 2.379 g (asperity) vs
+1.189 / 2.394 g (OQ), −2.7% / −0.6%; Santiago 0.831 / 1.609 vs 0.827 / 1.550 g,
++0.4% / +3.8%.
+
+**AAL por unidad de valor, asperity/OQ** (lo que importa para fragility):
+
+| tipología | IM | Valparaíso | Santiago |
+|---|---|---|---|
+| rc | SA(0.3) | 0.953 | 0.956 |
+| masonry | PGA | 1.044 | 0.933 |
+| timber | SA(0.3) | 0.946 | 0.998 |
+| light | SA(0.3) | 0.946 | 0.921 |
+| adobe | SA(0.3) | 0.948 | 0.913 |
+
+**Lectura**:
+- En SA(0.3s) la brecha es del mismo tamaño que en PGA, o menor. En
+  Valparaíso la curva total queda en 0.92–1.07 hasta 6 g. Con peligro de OQ,
+  el AAL de las clases SA(0.3s) sería ~5% mayor en Valparaíso y 0–9% mayor en
+  Santiago. La cola alta de SA(0.3s) no es una fuente grande de error en las
+  cifras del piloto.
+- **El acuerdo del total esconde compensaciones entre componentes**. En
+  Valparaíso asperity sobreestima el intraslab (OQ/asperity 0.77–0.89) y la
+  corteza; domina la interfase (1.0–1.1). En Santiago el intraslab va al revés
+  (1.14–1.88). La paridad del total depende de la mezcla de fuentes del sitio:
+  no se puede extrapolar a otros sitios sin medir.
+- Corteza: OQ da 0 en Valparaíso sobre ~0.5 g, donde asperity aún da tasa
+  (geometría fija/distancia de asperity). Pesa poco en el total.
+- **OQ guarda las PoE en float32**: bajo ~1e-6/año sus tasas son múltiplos de
+  2⁻²⁴ (PGA Valparaíso termina en 5.96e-8 = 2⁻²⁴), así que las razones en esa
+  zona (y los ceros de OQ en 6.3 g) no son confiables. No mueve el AAL.
+
+Test horneado sin Python:
+`tests/openquake_reference.rs::sa03_hazard_and_aal_match_openquake_valparaiso`
+(curva OQ de Valparaíso en PGA y SA(0.3s) vs la curva viva de asperity; banda
+0.85–1.15 en la curva donde λ_OQ > 1e-5 y ±10% en el AAL de cada clase).
+
 ### G. Lo que queda fuera (pendiente)
 
-- **AAL extremo a extremo** (zonación de Chile → curva → AAL) contra OQ
-  `classical_risk` sobre `ssm_chile.xml`: la brecha estaría dominada por la
-  capa de peligro, ya medida y documentada en `asperity/validation/` — repetirla
-  acá no agrega información sobre fragility.
+- **AAL extremo a extremo con el engine completo** (`classical_risk` sobre
+  `ssm_chile.xml`): H ya integra la fragilidad sobre curvas de hazardlib en dos
+  sitios (asperity/OQ 0.91–1.04), y F valida el kernel de riesgo. Correr el
+  engine completo sobre una cartera solo repetiría esas dos piezas juntas.
+  Lo que sí falta es medir H en más sitios (norte, sur, cuencas), porque el
+  acuerdo del total depende de la mezcla de fuentes.
 - **EP/OEP/AEP** contra OQ `event_based_risk`: requiere corridas largas del
   engine completo (catálogos estocásticos sobre las 25 401 fuentes). La
   matemática de pérdida por evento de la ELT es la misma ya validada en A/B/D, y

@@ -17,7 +17,7 @@
 //! - `aal_from_curve_matches_classical_damage`: la integral de AAL sobre una
 //!   curva de peligro FIJA contra `scientific.classical_damage` — aislada de
 //!   la brecha de peligro asperity↔OQ (documentada en asperity/validation).
-//!   La diferencia restante (~4%) es de discretización (fragility integra por
+//!   La diferencia restante (~1%) es de discretización (fragility integra por
 //!   punto medio en los bines de la curva; OQ re-muestrea la curva a su
 //!   propia grilla), no de modelo.
 
@@ -153,5 +153,61 @@ fn gem_risk_matches_openquake_classical() {
             (0.98..=1.02).contains(&ratio),
             "{typ:?}: aal={aal:.6e} OQ={oq_aal:.6e} ratio={ratio:.4}"
         );
+    }
+}
+
+// --- Peligro SA(0.3s) de asperity vs OpenQuake hazardlib (sección H) -----
+// `validation/openquake_sa03_hazard_parity.py` (2026-11-26, openquake-engine
+// 3.25.1): curva TOTAL de hazardlib (mismas fuentes `ssm_chile.xml`, mismas
+// GMPEs, truncation_level=99) en Valparaíso (-71.62, -33.03, vs30=600),
+// grilla log 0.01..10 g de 31 niveles, dm=0.1. Se hornea la curva de OQ y se
+// compara con la curva VIVA de asperity: atrapa una regresión del peligro
+// SA(0.3s) de asperity y su efecto en el AAL de las 5 clases GEM.
+// OQ guarda las PoE en float32: bajo ~1e-6/año sus tasas son múltiplos de
+// 2^-24 (las dos últimas de PGA lo muestran), así que esos niveles no se
+// comparan.
+const OQ_VALPO_PGA: [f64; 31] = [
+    3.219394e-01, 2.660487e-01, 2.182757e-01, 1.779063e-01, 1.441462e-01,
+    1.161571e-01, 9.310193e-02, 7.419305e-02, 5.872245e-02, 4.608219e-02,
+    3.576954e-02, 2.738213e-02, 2.060089e-02, 1.517619e-02, 1.090307e-02,
+    7.608432e-03, 5.136355e-03, 3.341641e-03, 2.086792e-03, 1.246563e-03,
+    7.100052e-04, 3.843404e-04, 1.971310e-04, 9.561023e-05, 4.369113e-05,
+    1.877564e-05, 7.510213e-06, 2.801422e-06, 9.536748e-07, 3.576279e-07,
+    5.960465e-08,
+];
+const OQ_VALPO_SA03: [f64; 31] = [
+    4.303213e-01, 3.649567e-01, 3.073516e-01, 2.570696e-01, 2.136058e-01,
+    1.764103e-01, 1.448935e-01, 1.184277e-01, 9.636185e-02, 7.804178e-02,
+    6.285394e-02, 5.025255e-02, 3.978973e-02, 3.111112e-02, 2.394593e-02,
+    1.808616e-02, 1.336082e-02, 9.622784e-03, 6.734365e-03, 4.564681e-03,
+    2.985222e-03, 1.877626e-03, 1.131141e-03, 6.504336e-04, 3.563193e-04,
+    1.850297e-04, 9.078196e-05, 4.220097e-05, 1.841800e-05, 7.629424e-06,
+    2.801422e-06,
+];
+
+#[test]
+fn sa03_hazard_and_aal_match_openquake_valparaiso() {
+    use asperity_core::chile::chile_hazard_curve_batch;
+    use tremor_core::gmpe::{Im, SaPeriod};
+    let levels: Vec<f64> = (0..31).map(|i| (0.01_f64.ln() + 1000_f64.ln() * f64::from(i) / 30.0).exp()).collect();
+    let site = [(-71.62, -33.03, 600.0)];
+    let asp_pga = chile_hazard_curve_batch(&site, Im::Pga, &levels, 0.1).pop().unwrap();
+    let asp_sa = chile_hazard_curve_batch(&site, Im::Sa(SaPeriod::T0_3), &levels, 0.1).pop().unwrap();
+
+    // Curva SA(0.3s): observado OQ/asperity 0.92–1.07 donde λ_OQ > 1e-5.
+    for (i, (&a, &o)) in asp_sa.iter().zip(&OQ_VALPO_SA03).enumerate() {
+        if o > 1e-5 {
+            let r = o / a;
+            assert!((0.85..=1.15).contains(&r), "SA(0.3) {:.3} g: asp={a:.3e} OQ={o:.3e} r={r:.3}", levels[i]);
+        }
+    }
+    // AAL por unidad de valor en el IM nativo de cada clase: observado
+    // asperity/OQ 0.946–0.953 (SA) y 1.044 (masonry, PGA). Banda ±10%.
+    let frags = FragilitySet::gem_chile();
+    for t in [Typology::Rc, Typology::Masonry, Typology::Timber, Typology::Light, Typology::Adobe] {
+        let m = frags.model(t);
+        let (asp, oq) = if m.im == Im::Pga { (&asp_pga, &OQ_VALPO_PGA) } else { (&asp_sa, &OQ_VALPO_SA03) };
+        let r = loss::aal_from_curve(m, &levels, asp) / loss::aal_from_curve(m, &levels, oq);
+        assert!((0.90..=1.10).contains(&r), "{t:?}: AAL asperity/OQ = {r:.3}");
     }
 }
