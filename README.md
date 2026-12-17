@@ -128,3 +128,15 @@ cargo run --release -p fragility-cli -- report exposure.csv [<ev_lon> <ev_lat> <
 cargo run --release -p fragility-cli -- report exposure.csv --correlated
 cargo test
 ```
+
+## Licencia
+
+El código se distribuye bajo MIT o Apache-2.0, a elección de quien lo use (`LICENSE-MIT`, `LICENSE-APACHE`).
+
+### Datos de terceros
+
+- `validation/data/gem_fragility/`: curvas de fragilidad y vulnerabilidad de GEM (Martins y Silva 2021), CC BY-SA 4.0 (ver `LICENSE-GEM.md` en esa carpeta).
+
+## Citación
+
+Parra, F. (2026). fragility. https://github.com/franciscoparrao/fragility

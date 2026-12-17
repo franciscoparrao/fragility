@@ -7,5 +7,5 @@ description = "Seismic risk and loss estimation — reuses the asperity (hazard)
 
 [dependencies]
 # Reuso real de la cadena sismica: asperity (peligro) + tremor (movimiento).
-asperity-core = { path = "../../../asperity/crates/asperity-core" }
-tremor-core   = { path = "../../../tremor/crates/tremor-core" }
+asperity-core = { git = "https://github.com/franciscoparrao/asperity", rev = "7e8ecd2723f8930f792ae85e3837b84e2168c06f" }
+tremor-core   = { git = "https://github.com/franciscoparrao/tremor", rev = "43b59cb10ea261fe571a127dbc0e3c8d954614c6" }

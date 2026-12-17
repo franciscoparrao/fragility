@@ -11,4 +11,4 @@ path = "src/main.rs"
 
 [dependencies]
 fragility-core = { path = "../fragility-core" }
-tremor-core = { path = "../../../tremor/crates/tremor-core" }
+tremor-core = { git = "https://github.com/franciscoparrao/tremor", rev = "43b59cb10ea261fe571a127dbc0e3c8d954614c6" }
