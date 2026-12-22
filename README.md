@@ -139,4 +139,8 @@ El código se distribuye bajo MIT o Apache-2.0, a elección de quien lo use (`LI
 
 ## Citación
 
-Parra, F. (2026). fragility. https://github.com/franciscoparrao/fragility
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25545546.svg)](https://doi.org/10.5281/zenodo.25545546)
+
+Parra, F. (2026). fragility: seismic damage and loss estimation (scenario, AAL, loss exceedance) in Rust (v0.1.0). Zenodo. https://doi.org/10.5281/zenodo.25545546
+
+GitHub muestra la cita en formato APA y BibTeX desde `CITATION.cff` («Cite this repository»).

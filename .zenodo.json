@@ -1,0 +1,34 @@
+{
+  "title": "fragility: seismic damage and loss estimation (scenario, AAL, loss exceedance) in Rust",
+  "description": "Seismic damage and loss estimation in Rust: scenario losses, average annual loss (AAL) and portfolio loss-exceedance curves with inter-event correlation, using GEM global fragility models (Martins and Silva 2021) mapped to Chilean census typologies. Reuses asperity (hazard) and tremor (ground motion); verified against OpenQuake risklib.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "language": "eng",
+  "version": "0.1.0",
+  "creators": [
+    {
+      "name": "Parra, Francisco",
+      "affiliation": "Department of Informatics Engineering, Universidad de Santiago de Chile, Santiago, Chile",
+      "orcid": "0009-0006-0435-1854"
+    }
+  ],
+  "keywords": [
+    "seismic risk",
+    "fragility",
+    "vulnerability",
+    "average annual loss",
+    "loss exceedance curve",
+    "GEM",
+    "OpenQuake",
+    "Rust"
+  ],
+  "communities": [],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/franciscoparrao/fragility/tree/v0.1.0",
+      "relation": "isIdenticalTo",
+      "scheme": "url"
+    }
+  ]
+}

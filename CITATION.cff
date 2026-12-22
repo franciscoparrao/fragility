@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "fragility: seismic damage and loss estimation (scenario, AAL, loss exceedance) in Rust"
+type: software
+version: 0.1.0
+date-released: "2026-12-22"
+doi: 10.5281/zenodo.25545546
+license:
+  - MIT
+  - Apache-2.0
+repository-code: "https://github.com/franciscoparrao/fragility"
+authors:
+  - given-names: Francisco
+    family-names: Parra
+    affiliation: "Department of Informatics Engineering, Universidad de Santiago de Chile, Santiago, Chile"
+    orcid: "https://orcid.org/0009-0006-0435-1854"
+keywords:
+  - "seismic risk"
+  - "fragility"
+  - "vulnerability"
+  - "average annual loss"
+  - "loss exceedance curve"
+  - "GEM"
+  - "OpenQuake"
+  - "Rust"
